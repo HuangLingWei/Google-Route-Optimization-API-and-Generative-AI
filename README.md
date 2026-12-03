@@ -48,25 +48,26 @@
   ──────
   🚀 快速上手
 
-  1. 安裝套件
+1. 安裝套件：
 
-    pip install -r requirements.txt
+   ```powershell
+   pip install -r requirements.txt
+   ```
 
-  2. 環境變數配置
+2. 在專案根目錄建立本機 `.env`（不要提交此檔案）：
 
-  複製 .env.example 為 .env，並填入您的 API 金鑰與 GCP 專案：
+   ```powershell
+   Copy-Item .env.example .env
+   ```
 
-    GEMINI_API_KEY=你的_Gemini_API_Key
-    GOOGLE_CLOUD_PROJECT=你的_GCP_Project_ID
-    GOOGLE_APPLICATION_CREDENTIALS=你的_服務帳戶密鑰_路徑.json
-    GOOGLE_MAPS_API_KEY=你的_Google_Maps_API_Key
+   填入 `.env.example` 列出的設定。完整路線規劃不只需要 Gemini API，還需要 Google Maps Geocoding API 金鑰、Google Cloud 專案，以及已設定 Google Cloud 憑證並啟用 Route Optimization API。服務帳戶金鑰檔請留在本機，勿提交至 GitHub。
 
-  3. 啟動系統
+3. 啟動 Web 介面：
 
-  • 啟動 Web 介面 (推薦)：
+   ```powershell
+   streamlit run app.py
+   ```
 
-    streamlit run app.py
+   然後在瀏覽器開啟 `http://localhost:8501`。
 
-  • 執行 CLI 測試：
-
-    python main.py
+   CLI 測試可執行 `python main.py`。
