@@ -5,11 +5,13 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# 初始化 Google Maps 客戶端
-gmaps = googlemaps.Client(key=os.getenv("GOOGLE_MAPS_API_KEY"))
-
 def get_coordinates(address: str):
     """將地址字串轉換為經緯度"""
+    api_key = os.getenv("GOOGLE_MAPS_API_KEY")
+    if not api_key:
+        raise ValueError("缺少 GOOGLE_MAPS_API_KEY，請在專案根目錄的 .env 檔案中設定。")
+
+    gmaps = googlemaps.Client(key=api_key)
     try:
         # 調用 Geocoding API
         geocode_result = gmaps.geocode(address, language='zh-TW')

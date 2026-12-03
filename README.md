@@ -1,72 +1,138 @@
- 🚚 AI 智慧物流路徑優化系統
-    ### Vehicle Routing System Integrating Google Route Optimization API and Generative AI
+# AI 智慧物流路徑優化系統
 
-    ![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python)
-    ![LangChain](https://img.shields.io/badge/LLM-LangChain_%2B_Gemini-1C3C3C?logo=langchain)
-    ![Google Maps](https://img.shields.io/badge/API-Google_Route_Optimization-4285F4?logo=googlemaps)
-    ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit)
+以自然語言描述配送任務，系統會使用 **Gemini** 擷取訂單與車輛資料、將地址轉成座標，再交由 **Google Route Optimization API** 依車輛載重等限制安排配送順序。結果會顯示在 Streamlit 網頁介面，包含配送站點、預估時間、地圖和 Google Maps 導航連結。
 
-    本專案結合 **大型語言模型 (Google Gemini via LangChain)** 與 **Google Cloud Route Optimization
-    API**，使用者只需以自然語言輸入物流調度需求，系統即可自動解析地址、車輛限制與時窗，計算出最短行車距離與最佳停靠順序，並一鍵產出
-    Google Maps 導航連結。
+> **重要：**這個專案不只需要 Gemini API。完整路線規劃還需要 Google Maps Geocoding API 金鑰，以及啟用 Route Optimization API 並完成身分驗證的 Google Cloud 專案。
 
-    ---
+## 功能一覽
 
-    ## 🔄 系統架構流程
+- 以自然語言輸入車輛、貨物、地址、載重和時間等配送需求。
+- 使用 Gemini 將文字轉成結構化訂單與車輛資料。
+- 使用 Google Maps Geocoding API 將地址轉換為經緯度。
+- 使用 Google Route Optimization API，依載重與時間限制規劃路線；目前每個配送點固定停留 30 分鐘，預設出發時間為台灣時間 08:30。
+- 在 Streamlit 顯示行程、地圖、距離與 Google Maps 導航連結。
 
-    > **Diagram exceeds terminal width (141 > 133 cols)**
-    > Displayed as code block. Widen terminal to view inline.
+## 系統流程
 
-    ```mermaid
-    flowchart LR
-        A[使用者自然語言輸入<br>配送需求與車輛資訊] --> B[Gemini LLM<br>LangChain 結構化抽取]
-        B --> C[Google Geocoding API<br>地址轉經緯度座標]
-        C --> D[Google Route Optimization API<br>限制式最佳化路徑運算]
-        D --> E[Streamlit 儀表板呈現<br>& Google Maps 導航 URL]
-  ──────
-  ✨ 核心功能
+```mermaid
+flowchart LR
+    A[輸入配送需求] --> B[Gemini 擷取訂單與車輛資料]
+    B --> C[Geocoding API 地址轉座標]
+    C --> D[Route Optimization API 規劃路線]
+    D --> E[Streamlit 顯示行程與地圖]
+    D --> F[產生 Google Maps 導航連結]
+```
 
-  • 自然語言派車：輸入「貨車載重 500kg，早上 09:00 從觀音區光明路出發至...」，AI 自動提取站點、載重與時限。
-  • 精準地理編碼：結合 Google Maps Geocoding API 自動補正台灣地址經緯度。
-  • 限制式車輛路徑規劃 (VRP)：自動考量時區 (Asia/Taipei)、固定卸貨停留時間 (30 分鐘/站) 與車輛載重，達到總里程最小化。
-  • 多介面支援：
-      • Web 儀表板 (app.py)：基於 Streamlit 的即時互動規劃介面。
-      • CLI / 自動化指令 (main.py)：快速測試並直接開啟 Google Maps 多點導航。
+## 專案檔案
 
-  ──────
-  📂 專案檔案清單
+| 檔案 | 功能 |
+| --- | --- |
+| `app.py` | Streamlit 網頁入口；接收配送需求、呼叫各服務，並顯示路線、地圖與結果。 |
+| `main.py` | 命令列流程入口；輸入配送描述後執行解析、地理編碼及路線規劃。 |
+| `extractor.py` | 使用 LangChain 和 Gemini，將自然語言需求擷取為結構化資料。 |
+| `geocoder.py` | 使用 Google Maps Geocoding API，將地址轉換為經緯度。 |
+| `optimizer.py` | 組合車輛和配送資料，呼叫 Google Route Optimization API。 |
+| `models.py` | 定義 Pydantic 資料模型，描述並驗證訂單、車輛和出發時間欄位。 |
+| `check.py` | 舊版 Gemini 模型清單測試腳本；不是 Web 主流程的一部分。 |
+| `requirements.txt` | Python 套件與版本清單。 |
+| `.env.example` | 環境變數範本，只含佔位文字；複製成 `.env` 後填入自己的設定。 |
+| `.gitignore` | 排除 `.env`、服務帳戶憑證、Python 快取等本機檔案，避免誤提交。 |
+| `README.md` | 專案介紹、設定方式與使用說明。 |
 
-    ├── app.py              # Streamlit Web 視覺化系統
-    ├── main.py             # 命令列主程式 (自動生成 Maps 多點路徑)
-    ├── extractor.py        # LangChain + Gemini 語意提取模組
-    ├── geocoder.py         # Google Maps 地址轉經緯度模組
-    ├── optimizer.py        # Route Optimization API 呼叫與回傳解析
-    ├── models.py           # Pydantic 資料模型與結構驗證
-    ├── requirements.txt    # 系統相依套件
-    ├── .env.example        # 環境變數設定範本 (請勿直接上傳 .env)
-    └── README.md
-  ──────
-  🚀 快速上手
+## 開始使用
 
-  1. 安裝套件
+### 事前需求
 
-    pip install -r requirements.txt
+- Python 3.10 或更新版本。
+- Google Cloud 專案與已連結的帳單帳戶。
+- Gemini API 金鑰。
+- Google Maps Geocoding API 金鑰。
+- 用於呼叫 Route Optimization API 的 Google Cloud 憑證。
 
-  2. 環境變數配置
+Google Maps Platform 和 Route Optimization API 的費用及免費額度依 Google 的方案和使用量而定。使用前請查看官方計價資訊並設定預算或配額；Gemini API 的可用額度也請以 Google AI Studio 顯示為準。
 
-  複製 .env.example 為 .env，並填入您的 API 金鑰與 GCP 專案：
+### 1. 建立 Google Cloud 專案並啟用帳單
 
-    GEMINI_API_KEY=你的_Gemini_API_Key
-    GOOGLE_CLOUD_PROJECT=你的_GCP_Project_ID
-    GOOGLE_APPLICATION_CREDENTIALS=你的_服務帳戶密鑰_路徑.json
-    GOOGLE_MAPS_API_KEY=你的_Google_Maps_API_Key
+1. 前往 [Google Cloud Console](https://console.cloud.google.com/) 並登入 Google 帳號。
+2. 從上方專案選單建立新專案，或選取要使用的既有專案。
+3. 前往 [帳單頁面](https://console.cloud.google.com/billing)，將專案連結至有效的帳單帳戶。
+4. 前往「API 和服務」→「程式庫」，啟用 **Route Optimization API** 和 **Geocoding API**。
 
-  3. 啟動系統
+**驗證：**上方專案選單顯示目標專案，帳單頁面顯示已連結帳單，兩個 API 的頁面顯示已啟用。
 
-  • 啟動 Web 介面 (推薦)：
+> 本專案只用 Geocoding API 取得地址座標；Route Optimization API 使用 Google Cloud OAuth 憑證。除非你另外擴充功能，否則不需要為本專案啟用 Maps JavaScript API、Routes API 或 Places API。
 
-    streamlit run app.py
+### 2. 設定 Google Cloud 憑證
 
-  • 執行 CLI 測試：
+Route Optimization API 使用 OAuth，不是 Google Maps API 金鑰。呼叫 API 的使用者或服務帳戶需要目標專案上的適當權限。
 
-    python main.py
+1. 在 Google Cloud Console 搜尋「IAM 與管理」→「服務帳戶」，確認目前選取的是正確專案。
+2. 建立服務帳戶，並依照[官方 Route Optimization API 設定指南](https://developers.google.com/maps/documentation/route-optimization/cloud-setup)授予必要權限。一般呼叫 `OptimizeTours` 可使用 **Route Optimization Editor**（`roles/routeoptimization.editor`）；遵循最小權限原則，不要直接授予 Owner。
+3. 本機開發可使用 Application Default Credentials（ADC）：安裝 Google Cloud CLI 後執行：
+
+   ```sh
+   gcloud auth application-default login
+   ```
+
+4. 若環境不能使用 ADC，再到服務帳戶的「金鑰」分頁建立 JSON 金鑰，下載後妥善保管。不要把金鑰提交到 GitHub；將 `GOOGLE_APPLICATION_CREDENTIALS` 設為該檔案的本機完整路徑。
+
+**驗證：**服務帳戶出現在目標專案的清單中，並具有 Route Optimization API 所需角色。若建立 JSON 金鑰，確認瀏覽器已下載檔案，且「金鑰」分頁顯示啟用中的金鑰；檔案只保存在受信任的本機或秘密管理服務。
+
+### 3. 取得 Gemini API 金鑰
+
+1. 前往 [Google AI Studio](https://aistudio.google.com/)。
+2. 開啟 **Dashboard → Projects**。若要使用既有 Google Cloud 專案，先選 **Import projects** 匯入該專案。
+3. 開啟 **API Keys**，選取專案並建立 API 金鑰。
+4. 將金鑰存入本機 `.env` 的 `GEMINI_API_KEY`，不要貼到程式碼、Issue 或公開儲存庫。
+
+**驗證：**在 AI Studio 確認該專案的 API 金鑰可用；也可送出 Gemini `generateContent` 測試請求，確認收到 HTTP `200` 回應。
+
+### 4. 取得並限制 Google Maps API 金鑰
+
+1. 在 Google Cloud Console 選取目標專案，開啟「API 和服務」→「程式庫」，確認 **Geocoding API** 已啟用；可參考 [Geocoding API 官方設定指南](https://developers.google.com/maps/documentation/geocoding/guides-v3/get-api-key)。
+2. 開啟「API 和服務」→「憑證」→「建立憑證」→「API 金鑰」。
+3. 編輯金鑰的限制：API 限制只允許 **Geocoding API**。本專案由伺服器端呼叫 Geocoding API；正式部署時，請再依部署環境設定適當的應用程式限制（例如伺服器 IP）。HTTP referrer 限制適用於瀏覽器端呼叫，不適用於這個伺服器端流程。
+4. 將金鑰存入本機 `.env` 的 `GOOGLE_MAPS_API_KEY`。
+
+**驗證：**使用程式進行地址查詢時，Geocoding API 能成功回傳座標，且沒有金鑰無效、API 未啟用或權限錯誤。
+
+### 5. 安裝並啟動
+
+在專案根目錄開啟終端機：
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+編輯 `.env`，填入以下設定：
+
+```dotenv
+GEMINI_API_KEY=你的_Gemini_API_Key
+GOOGLE_MAPS_API_KEY=你的_Geocoding_API_Key
+GOOGLE_CLOUD_PROJECT=你的_Google_Cloud_Project_ID
+GOOGLE_APPLICATION_CREDENTIALS=你的_服務帳戶_JSON_檔案完整路徑
+```
+
+若使用 `gcloud auth application-default login` 設定 ADC，請不要設定 `GOOGLE_APPLICATION_CREDENTIALS`；Google Cloud 用戶端會使用 ADC。
+
+啟動 Web 介面：
+
+```powershell
+streamlit run app.py
+```
+
+在瀏覽器開啟 [http://localhost:8501](http://localhost:8501)，輸入配送需求後按「開始規劃路線」。若要嘗試命令列流程，可執行：
+
+```powershell
+python main.py
+```
+
+## 機密與費用安全
+
+- `.env` 和服務帳戶 JSON 金鑰只供本機或秘密管理服務使用，**不可提交到 GitHub**。`.gitignore` 已排除這些檔案；公開版本只提供不含真實金鑰的 `.env.example`。
+- 若金鑰曾經提交或公開，請立即在對應的 Google 服務中撤銷並重新建立。
+- 為 Google Maps API 金鑰設定 API 限制與適合執行環境的應用程式限制，並在 Google Cloud 設定預算和用量告警。
+- Gemini、Geocoding 和 Route Optimization 的配額、免費額度與計價方式可能不同，請在各服務的官方控制台確認。
